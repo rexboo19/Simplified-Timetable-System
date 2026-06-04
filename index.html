@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Timetable System</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Inter font for a clean, modern look -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app">
+    <!-- Top header with app title and hackathon context -->
+    <header class="app-header">
+      <div class="header-brand">
+        <span class="logo-icon" aria-hidden="true">📅</span>
+        <div>
+          <h1 class="app-title">Timetable System</h1>
+          <p class="app-subtitle">Manage teachers, rooms, subjects, and schedules in one place</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main navigation: six tabs -->
+    <nav class="tab-nav" role="tablist" aria-label="Main sections">
+      <button
+        class="tab-btn active"
+        role="tab"
+        aria-selected="true"
+        aria-controls="panel-teachers"
+        id="tab-teachers"
+        data-tab="teachers"
+      >
+        <span class="tab-icon" aria-hidden="true">👩‍🏫</span>
+        Teachers
+      </button>
+      <button
+        class="tab-btn"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-classrooms"
+        id="tab-classrooms"
+        data-tab="classrooms"
+      >
+        <span class="tab-icon" aria-hidden="true">🏫</span>
+        Classrooms
+      </button>
+      <button
+        class="tab-btn"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-subjects"
+        id="tab-subjects"
+        data-tab="subjects"
+      >
+        <span class="tab-icon" aria-hidden="true">📚</span>
+        Subjects
+      </button>
+      <button
+        class="tab-btn"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-classes"
+        id="tab-classes"
+        data-tab="classes"
+      >
+        <span class="tab-icon" aria-hidden="true">🎓</span>
+        Classes
+      </button>
+      <button
+        class="tab-btn"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-timetables"
+        id="tab-timetables"
+        data-tab="timetables"
+      >
+        <span class="tab-icon" aria-hidden="true">🗓️</span>
+        Timetables
+      </button>
+      <button
+        class="tab-btn tab-btn--accent"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-chat"
+        id="tab-chat"
+        data-tab="chat"
+      >
+        <span class="tab-icon" aria-hidden="true">💬</span>
+        Chat to Schedule
+      </button>
+    </nav>
+
+    <!-- Tab content area -->
+    <main class="tab-content">
+      <!-- Teachers tab -->
+      <section
+        id="panel-teachers"
+        class="tab-panel active"
+        role="tabpanel"
+        aria-labelledby="tab-teachers"
+      >
+        <div class="panel-header">
+          <h2>Teachers</h2>
+          <p class="panel-desc">Add and manage teaching staff.</p>
+        </div>
+        <div class="panel-body" id="teachers-content">
+          <!-- CSV import / export toolbar -->
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <label class="btn btn-secondary btn-file">
+                Import CSV
+                <input type="file" id="teacher-csv-import" accept=".csv,text/csv" hidden>
+              </label>
+              <button type="button" class="btn btn-secondary" id="teacher-csv-export">Download CSV</button>
+            </div>
+            <p class="toolbar-hint">CSV columns: Teacher Name, Subjects, Availability (e.g. Mon-09:00;Tue-14:30)</p>
+          </div>
+
+          <div class="entity-layout">
+            <!-- Add / edit teacher form -->
+            <div class="card form-card">
+              <h3 class="card-title" id="teacher-form-title">Add New Teacher</h3>
+              <form id="teacher-form" novalidate>
+                <div class="form-row">
+                  <label class="form-label" for="teacher-name">Teacher Name <span class="required">*</span></label>
+                  <input
+                    type="text"
+                    id="teacher-name"
+                    class="form-input"
+                    placeholder="e.g. Jane Smith"
+                    required
+                    autocomplete="off"
+                  >
+                </div>
+                <div class="form-row">
+                  <label class="form-label" for="teacher-subjects">Subjects <span class="required">*</span></label>
+                  <input
+                    type="text"
+                    id="teacher-subjects"
+                    class="form-input"
+                    placeholder="e.g. Mathematics, Physics (comma-separated)"
+                    required
+                    autocomplete="off"
+                  >
+                  <span class="form-hint">Subjects this teacher can teach</span>
+                </div>
+                <div class="form-row">
+                  <span class="form-label">Availability <span class="required">*</span></span>
+                  <span class="form-hint">Mon–Fri, 9:00–17:30 (30-minute slots). Click cells to mark available times.</span>
+                  <div class="availability-actions">
+                    <button type="button" class="btn btn-ghost btn-sm" id="availability-select-all">Select all</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="availability-clear-all">Clear all</button>
+                  </div>
+                  <div class="availability-scroll">
+                    <table class="availability-grid" id="availability-grid" aria-label="Weekly availability">
+                      <thead id="availability-grid-head"></thead>
+                      <tbody id="availability-grid-body"></tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary" id="teacher-form-submit">Add Teacher</button>
+                  <button type="button" class="btn btn-ghost hidden" id="teacher-form-cancel">Cancel edit</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Saved teachers list -->
+            <div class="card list-card">
+              <h3 class="card-title">Registered Teachers <span class="badge" id="teacher-count">0</span></h3>
+              <div id="teacher-list-empty" class="empty-state">No teachers yet. Add one using the form.</div>
+              <div class="table-scroll hidden" id="teacher-list-wrap">
+                <table class="data-table" id="teacher-list-table">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Subjects</th>
+                      <th>Available slots</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="teacher-list-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Classrooms tab -->
+      <section
+        id="panel-classrooms"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-classrooms"
+        hidden
+      >
+        <div class="panel-header">
+          <h2>Classrooms</h2>
+          <p class="panel-desc">Define rooms and their capacity.</p>
+        </div>
+        <div class="panel-body" id="classrooms-content">
+          <!-- CSV import / export toolbar -->
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <label class="btn btn-secondary btn-file">
+                Import CSV
+                <input type="file" id="classroom-csv-import" accept=".csv,text/csv" hidden>
+              </label>
+              <button type="button" class="btn btn-secondary" id="classroom-csv-export">Download CSV</button>
+            </div>
+            <p class="toolbar-hint">CSV columns: Classroom Name, Capacity</p>
+          </div>
+
+          <div class="entity-layout">
+            <!-- Add / edit classroom form -->
+            <div class="card form-card">
+              <h3 class="card-title" id="classroom-form-title">Add New Classroom</h3>
+              <form id="classroom-form" novalidate>
+                <div class="form-row">
+                  <label class="form-label" for="classroom-name">Classroom Name <span class="required">*</span></label>
+                  <input
+                    type="text"
+                    id="classroom-name"
+                    class="form-input"
+                    placeholder="e.g. Room 101"
+                    required
+                    autocomplete="off"
+                  >
+                </div>
+                <div class="form-row">
+                  <label class="form-label" for="classroom-capacity">Capacity (Number of students) <span class="required">*</span></label>
+                  <input
+                    type="number"
+                    id="classroom-capacity"
+                    class="form-input"
+                    placeholder="e.g. 30"
+                    min="1"
+                    step="1"
+                    required
+                  >
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary" id="classroom-form-submit">Add Classroom</button>
+                  <button type="button" class="btn btn-ghost hidden" id="classroom-form-cancel">Cancel edit</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- All classrooms list -->
+            <div class="card list-card">
+              <h3 class="card-title">All Classrooms <span class="badge" id="classroom-count">0</span></h3>
+              <div id="classroom-list-empty" class="empty-state">No classrooms yet. Add one using the form.</div>
+              <div class="table-scroll hidden" id="classroom-list-wrap">
+                <table class="data-table" id="classroom-list-table">
+                  <thead>
+                    <tr>
+                      <th>Classroom Name</th>
+                      <th>Capacity</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="classroom-list-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Subjects tab -->
+      <section
+        id="panel-subjects"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-subjects"
+        hidden
+      >
+        <div class="panel-header">
+          <h2>Subjects</h2>
+          <p class="panel-desc">Configure subjects offered in the timetable.</p>
+        </div>
+        <div class="panel-body" id="subjects-content">
+          <!-- CSV import / export toolbar -->
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <label class="btn btn-secondary btn-file">
+                Import CSV
+                <input type="file" id="subject-csv-import" accept=".csv,text/csv" hidden>
+              </label>
+              <button type="button" class="btn btn-secondary" id="subject-csv-export">Download CSV</button>
+            </div>
+            <p class="toolbar-hint">CSV columns: Subject Name, Lesson Per Week, Hours Per Lesson</p>
+          </div>
+
+          <div class="entity-layout">
+            <!-- Add / edit subject form -->
+            <div class="card form-card">
+              <h3 class="card-title" id="subject-form-title">Add New Subject</h3>
+              <form id="subject-form" novalidate>
+                <div class="form-row">
+                  <label class="form-label" for="subject-name">Subject Name <span class="required">*</span></label>
+                  <input
+                    type="text"
+                    id="subject-name"
+                    class="form-input"
+                    placeholder="e.g. Mathematics"
+                    required
+                    autocomplete="off"
+                  >
+                </div>
+                <div class="form-row">
+                  <label class="form-label" for="subject-lessons">Lesson Per Week <span class="required">*</span></label>
+                  <input
+                    type="number"
+                    id="subject-lessons"
+                    class="form-input"
+                    placeholder="e.g. 3"
+                    min="1"
+                    step="1"
+                    required
+                  >
+                  <span class="form-hint">How many lessons of this subject each week</span>
+                </div>
+                <div class="form-row">
+                  <label class="form-label" for="subject-hours">Hours Per Lesson <span class="required">*</span></label>
+                  <input
+                    type="number"
+                    id="subject-hours"
+                    class="form-input"
+                    placeholder="e.g. 1.5"
+                    min="0.5"
+                    step="0.5"
+                    required
+                  >
+                  <span class="form-hint">Duration of each lesson in hours (e.g. 1 or 1.5)</span>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary" id="subject-form-submit">Add Subject</button>
+                  <button type="button" class="btn btn-ghost hidden" id="subject-form-cancel">Cancel edit</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- All subjects list -->
+            <div class="card list-card">
+              <h3 class="card-title">All Subjects <span class="badge" id="subject-count">0</span></h3>
+              <div id="subject-list-empty" class="empty-state">No subjects yet. Add one using the form.</div>
+              <div class="table-scroll hidden" id="subject-list-wrap">
+                <table class="data-table" id="subject-list-table">
+                  <thead>
+                    <tr>
+                      <th>Subject Name</th>
+                      <th>Lesson Per Week</th>
+                      <th>Hours Per Lesson</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="subject-list-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Classes tab -->
+      <section
+        id="panel-classes"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-classes"
+        hidden
+      >
+        <div class="panel-header">
+          <h2>Classes</h2>
+          <p class="panel-desc">Organize student groups and class assignments.</p>
+        </div>
+        <div class="panel-body" id="classes-content">
+          <!-- CSV import / export toolbar -->
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <label class="btn btn-secondary btn-file">
+                Import CSV
+                <input type="file" id="class-csv-import" accept=".csv,text/csv" hidden>
+              </label>
+              <button type="button" class="btn btn-secondary" id="class-csv-export">Download CSV</button>
+            </div>
+            <p class="toolbar-hint">CSV columns: Class Name, Number of Students, Subjects (semicolon-separated)</p>
+          </div>
+
+          <div class="entity-layout">
+            <!-- Add / edit class form -->
+            <div class="card form-card">
+              <h3 class="card-title" id="class-form-title">Add New Class</h3>
+              <form id="class-form" novalidate>
+                <div class="form-row">
+                  <label class="form-label" for="class-name">Class Name <span class="required">*</span></label>
+                  <input
+                    type="text"
+                    id="class-name"
+                    class="form-input"
+                    placeholder="e.g. Form 4A"
+                    required
+                    autocomplete="off"
+                  >
+                </div>
+                <div class="form-row">
+                  <label class="form-label" for="class-students">Number of Students <span class="required">*</span></label>
+                  <input
+                    type="number"
+                    id="class-students"
+                    class="form-input"
+                    placeholder="e.g. 32"
+                    min="1"
+                    step="1"
+                    required
+                  >
+                </div>
+                <div class="form-row">
+                  <span class="form-label">Subjects <span class="required">*</span></span>
+                  <span class="form-hint">Select subjects this class must take (from the Subjects tab).</span>
+                  <div id="class-subjects-picker" class="checkbox-group" role="group" aria-label="Subjects for this class"></div>
+                  <p id="class-subjects-empty" class="form-hint form-hint--warn hidden">
+                    No subjects registered yet. Add subjects in the Subjects tab, or enter names below.
+                  </p>
+                  <input
+                    type="text"
+                    id="class-subjects-fallback"
+                    class="form-input hidden"
+                    placeholder="e.g. Mathematics, English (comma-separated)"
+                    autocomplete="off"
+                  >
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary" id="class-form-submit">Add Class</button>
+                  <button type="button" class="btn btn-ghost hidden" id="class-form-cancel">Cancel edit</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- All classes list -->
+            <div class="card list-card">
+              <h3 class="card-title">All Classes <span class="badge" id="class-count">0</span></h3>
+              <div id="class-list-empty" class="empty-state">No classes yet. Add one using the form.</div>
+              <div class="table-scroll hidden" id="class-list-wrap">
+                <table class="data-table" id="class-list-table">
+                  <thead>
+                    <tr>
+                      <th>Class Name</th>
+                      <th>Number of Students</th>
+                      <th>Subjects</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="class-list-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Timetables tab -->
+      <section
+        id="panel-timetables"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-timetables"
+        hidden
+      >
+        <div class="panel-header">
+          <h2>Timetables</h2>
+          <p class="panel-desc">View and edit the master schedule.</p>
+        </div>
+        <div class="panel-body" id="timetables-content">
+          <div class="timetable-toolbar">
+            <button type="button" class="btn btn-primary" id="generate-timetables">Generate Timetables</button>
+            <div class="timetable-view-controls">
+              <label class="form-label" for="timetable-class-select">View class</label>
+              <select id="timetable-class-select" class="form-input form-select" disabled>
+                <option value="">— Generate timetables first —</option>
+              </select>
+            </div>
+          </div>
+          <p class="timetable-rules">
+            Rules: no duplicate subject per day per class · 1-hour lunch (12:00–14:00) daily · minimize teacher conflicts
+          </p>
+          <div id="timetable-status" class="timetable-status" role="status"></div>
+          <div id="timetable-grid-wrap" class="timetable-grid-wrap hidden">
+            <div class="table-scroll">
+              <table class="timetable-view-grid" id="timetable-view-grid" aria-label="Class timetable"></table>
+            </div>
+            <div id="timetable-legend" class="timetable-legend"></div>
+          </div>
+          <div id="timetable-empty" class="empty-state">
+            Add teachers, classrooms, subjects, and classes, then click Generate Timetables.
+          </div>
+        </div>
+      </section>
+
+      <!-- Chat to Schedule tab -->
+      <section
+        id="panel-chat"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="tab-chat"
+        hidden
+      >
+        <div class="panel-header">
+          <h2>Chat to Schedule</h2>
+          <p class="panel-desc">Use natural language to build or adjust the timetable.</p>
+        </div>
+        <div class="panel-body chat-panel" id="chat-content">
+          <div class="chat-layout">
+            <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-label="Chat messages"></div>
+            <details class="chat-commands-panel" open>
+              <summary>Example commands</summary>
+              <ul id="chat-commands-list" class="chat-commands-list"></ul>
+            </details>
+            <form id="chat-form" class="chat-input-row">
+              <label class="visually-hidden" for="chat-input">Message</label>
+              <input
+                type="text"
+                id="chat-input"
+                class="form-input chat-input"
+                placeholder="e.g. add teacher Jane Smith subjects Math, Physics"
+                autocomplete="off"
+              >
+              <button type="submit" class="btn btn-primary" id="chat-send">Send</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>Timetable System — AI Hackathon</span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
